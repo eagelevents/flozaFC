@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLOZA FC • ULTIMATE MASTER MANAGEMENT SYSTEM</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+            --primary: #10b981; 
+            --primary-hover: #059669;
+            --accent: #3b82f6; 
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --purple: #a855f7;
+            --gold: #f59e0b;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1450px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 30px;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        header p { margin: 5px 0 0 0; color: var(--text-muted); font-size: 14px; }
+
+        /* 📋 የላይኛው የመረጃ ሰሌዳዎች */
+        .top-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        @media(max-width: 1000px) { .top-info-grid { grid-template-columns: 1fr; } }
+
+        .info-card {
+            background-color: var(--card-dark);
+            border: 1px solid #334155;
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .info-card.gold-border { border: 1px solid var(--gold); background: linear-gradient(135deg, #1e293b, #0f172a); }
+
+        .badge-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .badge-item { padding: 4px 12px; border-radius: 20px; font-size: 12px; color: #fff; font-weight: 500; }
+        .badge-item.gold { background: rgba(245, 158, 11, 0.1); border: 1px solid var(--gold); }
+        .badge-item.purple { background: rgba(168, 85, 247, 0.1); border: 1px solid var(--purple); }
+
+        /* 📊 የስታቲስቲክስ ካርዶች */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background-color: var(--card-dark);
+            border: 1px solid #334155;
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card .title { font-size: 14px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 5px; color: #fff; }
+        .stat-card.total { border-left: 5px solid var(--accent); }
+        .stat-card.present { border-left: 5px solid var(--primary); }
+        .stat-card.absent { border-left: 5px solid var(--warning); }
+        .stat-card.discipline { border-left: 5px solid var(--danger); }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 25px;
+        }
+        @media (max-width: 950px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        .card {
+            background-color: var(--card-dark);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            margin-bottom: 25px;
+        }
+
+        .card h2 { margin-top: 0; font-size: 20px; border-bottom: 2px solid #334155; padding-bottom: 10px; color: #fff; display: flex; align-items: center; gap: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: 14px; }
+        input, select, textarea { width: 100%; padding: 12px; background-color: #0f172a; border: 1px solid #475569; border-radius: 8px; color: #fff; box-sizing: border-box; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+
+        .search-container { position: relative; margin-bottom: 15px; max-width: 300px; }
+        .search-container input { padding-left: 35px; background-color: #0f172a; }
+        .search-container::before { content: "🔍"; position: absolute; left: 10px; top: 10px; font-size: 14px; }
+
+        button { width: 100%; padding: 14px; background-color: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s ease; }
+        button:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+
+        .btn-warning { background-color: var(--warning); }
+        .btn-warning:hover { background-color: #d97706; }
+        .btn-danger { background-color: var(--danger); }
+        .btn-danger:hover { background-color: #dc2626; }
+        .btn-cancel { background-color: #475569; margin-top: 5px; }
+        .btn-purple { background-color: var(--purple); }
+        .btn-accent { background-color: var(--accent); }
+
+        #scanner-wrapper { border: 4px dashed var(--primary); border-radius: 12px; padding: 10px; background: #0f172a; }
+        #reader { width: 100%; border-radius: 8px; overflow: hidden; }
+
+        .table-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
+        .action-btns-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .btn-top { width: auto; padding: 10px 18px; font-size: 14px; border-radius: 6px; }
+        .btn-excel { background-color: #2563eb; }
+        .btn-reset-day { background-color: #be123c; }
+
+        .table-container { overflow-x: auto; border-radius: 12px; border: 1px solid #334155; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--card-dark); text-align: left; font-size: 14px; }
+        th { background-color: #0f172a; color: var(--primary); padding: 15px; font-weight: 600; border-bottom: 2px solid #334155; }
+        td { padding: 15px; border-bottom: 1px solid #334155; color: #e2e8f0; }
+
+        .badge { padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 12px; display: inline-block; }
+        .status-out { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--danger); }
+        .status-in { background-color: rgba(16, 185, 129, 0.2); color: #a7f3d0; border: 1px solid var(--primary); }
+        .status-none { background-color: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid #94a3b8; }
+        
+        .badge-warning-icon { background-color: #7f1d1d; color: #fca5a5; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; margin-left: 5px; border: 1px solid var(--danger); }
+        .badge-medical-icon { background-color: #1e3a8a; color: #93c5fd; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; margin-left: 5px; border: 1px solid var(--accent); }
+        .badge-performance-icon { background-color: #581c87; color: #e9d5ff; padding: 2px 6px; border-radius: 4px; cursor: pointer; font-size: 11px; margin-left: 5px; border: 1px solid var(--purple); }
+
+        .action-btns { display: flex; gap: 5px; }
+        .btn-action { padding: 5px 10px; font-size: 12px; width: auto; }
+
+        /* ባለ ሶስት የታችኛው ክፍል መዋቅር */
+        .master-bottom-sections { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 25px; }
+        @media (max-width: 1100px) { .master-bottom-sections { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>FLOZA FC • ULTIMATE MASTER HUB</h1>
+        <p>የእግር ኳስ አካዳሚ የQR ክትትል፣ የክህሎት ብቃት፣ የስነ-ስርዓት እና የጨዋታዎች ጎል መቆጣጠሪያ ማዕከል</p>
+    </header>
+
+    <div class="top-info-grid">
+        <div class="info-card">
+            <h3 style="margin:0 0 10px 0; font-size:15px; color:var(--primary);">📋 የዕለቱ የልምምድ እቅድ</h3>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="trainingTopicInput" placeholder="የዛሬ ልምምድ...">
+                <button onclick="saveTrainingTopic()" style="width:auto; padding:0 15px; font-size:13px;">አዘምን</button>
+            </div>
+            <p id="liveTrainingTopic" style="margin:8px 0 0 0; font-size:13px; color:var(--text-muted);">የዛሬ ልምምድ፦ <strong>አልተጻፈም</strong></p>
+        </div>
+
+        <div class="info-card gold-border">
+            <h3 style="margin:0; font-size:15px; color:var(--gold);">🏆 ምርጥ እና ዲሲፕሊንድ ሰልጣኞች</h3>
+            <div class="badge-list" id="leaderboardList">
+                <span style="color:var(--text-muted); font-size:12px;">በማስላት ላይ...</span>
+            </div>
+        </div>
+
+        <div class="info-card gold-border">
+            <h3 style="margin:0; font-size:15px; color:var(--purple);">⚽ የአካዳሚው ከፍተኛ ግብ አግቢዎች (Top Scorers)</h3>
+            <div class="badge-list" id="topScorersList">
+                <span style="color:var(--text-muted); font-size:12px;">ሪከርድ የለም</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card total"><span class="title">ጠቅላላ የተመዘገቡ</span><span class="value" id="stat-total">0</span></div>
+        <div class="stat-card present"><span class="title">ዛሬ የመጡ (የገቡ)</span><span class="value" id="stat-present">0</span></div>
+        <div class="stat-card absent"><span class="title">ዛሬ የቀሩ (ያልመጡ)</span><span class="value" id="stat-absent">0</span></div>
+        <div class="stat-card discipline"><span class="title">የስነ-ስርዓት ጉድለቶች</span><span class="value" id="stat-discipline">0</span></div>
+    </div>
+
+    <div class="grid-layout">
+        <div class="card">
+            <h2>📷 የQR ኮድ አንባቢ (ስካነር)</h2>
+            <div id="scan-alert" style="color: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: none; font-weight: 600; text-align: center;"></div>
+            <div id="scanner-wrapper"><div id="reader"></div></div>
+        </div>
+
+        <div class="card">
+            <h2 id="form-title">📝 አዲስ ሰልጣኝ መመዝገቢያ</h2>
+            <form id="traineeForm">
+                <input type="hidden" id="editKey">
+                <div class="form-group">
+                    <label>ሙሉ ስም</label>
+                    <input type="text" id="fullName" required placeholder="ለምሳሌ፡ ናሆም ታደሰ">
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label>ዕድሜ</label>
+                        <input type="number" id="age" required placeholder="15">
+                    </div>
+                    <div>
+                        <label>የመጫወቻ ቦታ</label>
+                        <select id="position">
+                            <option value="ግብ ጠባቂ (GK)">ግብ ጠባቂ (GK)</option>
+                            <option value="ተከላካይ (DF)">ተከላካይ (DF)</option>
+                            <option value="አማካይ (MF)">አማካይ (MF)</option>
+                            <option value="አጥቂ (FW)">አጥቂ (FW)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>የወላጅ ስልክ ቁጥር</label>
+                    <input type="tel" id="phone" required placeholder="09........">
+                </div>
+                <div class="form-group">
+                    <label>ልዩ የጤና/የህክምና ሁኔታ ካለ (ካልሆነ ባዶ ይተውት)</label>
+                    <input type="text" id="medicalInfo" placeholder="ለምሳሌ፡ አስም አለበት">
+                </div>
+                <button type="submit" id="submit-btn">በደመና ላይ መዝግብ + QR አውጣ</button>
+                <button type="button" id="cancel-btn" class="btn-cancel" style="display:none;" onclick="resetFormState()">እርገፈው (Cancel)</button>
+            </form>
+
+            <div id="qr-result-box" style="display: none; flex-direction:column; align-items:center; margin-top:15px;">
+                <h4 style="margin: 0 0 10px 0; color: var(--primary);">የሰልጣኝ QR ኮድ</h4>
+                <div id="qrcode" style="padding: 10px; background: white; border-radius: 8px;"></div>
+                <p id="qr-name" style="font-weight: bold; margin: 10px 0 0 0; color: #fff;"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <h2>🏃 የሰልጣኞች ዝርዝር እና የዛሬ ክትትል</h2>
+            <div class="action-btns-top">
+                <span id="liveClock" style="font-weight: bold; color: var(--primary); font-size: 14px; margin-right: 10px;"></span>
+                <button onclick="startNewDayReset()" class="btn-top btn-reset-day">📅 አዲስ ቀን ጀምር (Reset)</button>
+                <button onclick="exportToExcel()" class="btn-top btn-excel">📥 የዛሬውን ሪፖርት (Excel)</button>
+            </div>
+        </div>
+        <div class="search-container"><input type="text" id="searchBar" onkeyup="filterTrainees()" placeholder="በስም ወይም በID ፈልግ..."></div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>መለያ (ID)</th>
+                        <th>ሙሉ ስም</th>
+                        <th>ዕድሜ / ቦታ</th>
+                        <th>የዛሬ ሁኔታ</th>
+                        <th>የመግቢያ ሰዓት</th>
+                        <th>የመውጫ ሰዓት</th>
+                        <th>እርምጃዎች (Actions)</th>
+                    </tr>
+                </thead>
+                <tbody id="traineeTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="master-bottom-sections">
+        
+        <div class="card" style="margin-bottom:0;">
+            <h2>📈 የክህሎት ብቃት መገምገሚያ</h2>
+            <form id="evaluationForm">
+                <div class="form-group">
+                    <label>ሰልጣኝ ይምረጡ</label>
+                    <select id="evalTraineeSelect" required><option value="">-- ሰልጣኝ ይምረጡ --</option></select>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <div class="form-group"><label>ኳስ ቁጥጥር [1-10]</label><input type="number" id="ballControl" min="1" max="10" required></div>
+                    <div class="form-group"><label>ማቀበል [1-10]</label><input type="number" id="passing" min="1" max="10" required></div>
+                    <div class="form-group"><label>ፍጥነት [1-10]</label><input type="number" id="speed" min="1" max="10" required></div>
+                    <div class="form-group"><label>ታክቲክ [1-10]</label><input type="number" id="tactics" min="1" max="10" required></div>
+                </div>
+                <button type="submit" class="btn-accent">📈 የብቃት ነጥብ መዝግብ</button>
+            </form>
+            
+            <div style="margin-top:15px;">
+                <h4 style="margin: 0 0 5px 0; color:var(--primary);">📅 የዛሬ ክትትል ታሪክ ፈልግ</h4>
+                <input type="date" id="historyDateInput" style="padding:6px; margin-bottom:5px;" onchange="loadHistoryData()">
+                <div class="table-container" style="max-height:100px; overflow-y:auto;">
+                    <table><tbody id="historyTableBody"></tbody></table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+            <h2>⚽ የጨዋታ ውጤት እና የጎል መዝገብ</h2>
+            <form id="matchForm">
+                <div class="form-group">
+                    <label>የባላጋራ ቡድን ስም (Opponent)</label>
+                    <input type="text" id="opponentName" required placeholder="ለምሳሌ፡ ቅዱስ ጊዮርጊስ አካዳሚ">
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;" class="form-group">
+                    <div><label>የኛ ጎል (FLOZA)</label><input type="number" id="ourScore" min="0" required placeholder="2"></div>
+                    <div><label>የባላጋራ ጎል</label><input type="number" id="opponentScore" min="0" required placeholder="1"></div>
+                </div>
+                <div class="form-group">
+                    <label>ጎል ያገባው ሰልጣኝ (ካለ)</label>
+                    <select id="scorerTraineeSelect"><option value="">-- የለም / ጎል አልገባም --</option></select>
+                </div>
+                <button type="submit" style="background-color:var(--warning);">⚽ የጨዋታ ውጤት መዝግብ</button>
+            </form>
+
+            <h4 style="margin: 15px 0 5px 0; color:var(--accent);">📋 የቅርብ ጨዋታዎች ውጤት</h4>
+            <div class="table-container" style="max-height:100px; overflow-y:auto;">
+                <table>
+                    <thead><tr><th>ጨዋታ</th><th>ውጤት</th><th>ጎል አግቢ</th></tr></thead>
+                    <tbody id="matchTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+            <h2>🚫 የስነ-ስርዓት/ጥፋት መመዝገቢያ</h2>
+            <form id="disciplineForm">
+                <div class="form-group">
+                    <label>ሰልጣኝ ይምረጡ</label>
+                    <select id="disciplineTraineeSelect" required><option value="">-- ሰልጣኝ ይምረጡ --</option></select>
+                </div>
+                <div class="form-group"><label>ያጠፋው ጥፋት</label><input type="text" id="offenseType" required placeholder="ለምሳሌ፡ ማርፈድ"></div>
+                <div class="form-group"><label>የተሰጠው ቅጣት</label><textarea id="actionTaken" rows="1" required placeholder="ማስጠንቀቂያ"></textarea></div>
+                <button type="submit" class="btn-purple">🚫 ጥፋቱን መዝግብ</button>
+            </form>
+
+            <h4 style="margin: 15px 0 5px 0; color: var(--danger);">የጥፋተኞች ሪከርድ</h4>
+            <div class="table-container" style="max-height: 100px; overflow-y: auto;">
+                <table><tbody id="disciplineTableBody"></tbody></table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://floza-fc-default-rtdb.europe-west1.firebasedatabase.app" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const traineesRef = database.ref('trainees');
+    const disciplineRef = database.ref('discipline_records');
+    const trainingTopicRef = database.ref('training_topic');
+    const matchesRef = database.ref('match_records'); // አዲስ
+
+    let trainees = [];
+    let disciplineRecords = {};
+    let matchRecords = {};
+    let isEditing = false;
+    let lastScannedId = null;
+    let lastScannedTime = 0;
+
+    setInterval(() => {
+        document.getElementById('liveClock').innerText = "ሰዓት፡ " + new Date().toLocaleTimeString('am-ET');
+    }, 1000);
+
+    window.onload = function() {
+        document.getElementById('historyDateInput').value = new Date().toISOString().split('T')[0];
+        loadHistoryData();
+        trainingTopicRef.on('value', (snap) => {
+            const val = snap.val();
+            document.getElementById('liveTrainingTopic').innerHTML = val ? `የዛሬ ልምምድ፦ <strong style="color:#fff;">${val}</strong>` : `የዛሬ ልምምድ፦ <strong style="color:var(--danger);">አልተጻፈም</strong>`;
+        });
+    };
+
+    matchesRef.on('value', (snapshot) => {
+        matchRecords = snapshot.val() || {};
+        renderMatchTable();
+        calculateTopScorers();
+    });
+
+    disciplineRef.on('value', (snapshot) => {
+        disciplineRecords = snapshot.val() || {};
+        updateDashboardStats(); renderDisciplineTable(); calculateLeaderboard(); renderTrainees();
+    });
+
+    traineesRef.on('value', (snapshot) => {
+        const data = snapshot.val(); trainees = [];
+        if (data) { Object.keys(data).forEach(key => { trainees.push({ firebaseKey: key, ...data[key] }); }); }
+        updateDropdowns(); updateDashboardStats(); calculateLeaderboard(); calculateTopScorers(); renderTrainees();
+    });
+
+    function saveTrainingTopic() {
+        const topic = document.getElementById('trainingTopicInput').value;
+        if(!topic.trim()) return alert("እባክዎ ርዕስ ይጻፉ!");
+        trainingTopicRef.set(topic).then(() => { alert("🎉 የልምምድ እቅድ ተዘምኗል!"); document.getElementById('trainingTopicInput').value = ""; });
+    }
+
+    function updateDashboardStats() {
+        const total = trainees.length;
+        const present = trainees.filter(t => t.status === 'ገብቷል' || t.status === 'ወጥቷል').length;
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-present').innerText = present;
+        document.getElementById('stat-absent').innerText = total - present;
+        document.getElementById('stat-discipline').innerText = Object.keys(disciplineRecords).length;
+    }
+
+    function calculateLeaderboard() {
+        const listContainer = document.getElementById('leaderboardList');
+        if (trainees.length === 0) { listContainer.innerHTML = '<span>ሰልጣኝ የለም</span>'; return; }
+        let goodTrainees = trainees.filter(t => !Object.values(disciplineRecords).find(r => r.traineeId === t.id));
+        listContainer.innerHTML = '';
+        if (goodTrainees.length === 0) { listContainer.innerHTML = '<span style="color:var(--danger); font-size:11px;">ሪከርድ የለም</span>'; return; }
+        goodTrainees.slice(0, 3).forEach((t, i) => { listContainer.innerHTML += `<span class="badge-item gold">🥇 #${i+1} ${t.fullName}</span>`; });
+    }
+
+    // ⚽ ከፍተኛ ግብ አግቢዎችን የማስላት እና የማሳየት አውቶማቲክ ስልት
+    function calculateTopScorers() {
+        const listContainer = document.getElementById('topScorersList');
+        const matches = Object.values(matchRecords);
+        if (matches.length === 0 || trainees.length === 0) { listContainer.innerHTML = '<span style="color:var(--text-muted); font-size:12px;">ሪከርድ የለም</span>'; return; }
+
+        let goalCounts = {};
+        matches.forEach(m => {
+            if (m.scorerId && m.scorerName) {
+                goalCounts[m.scorerName] = (goalCounts[m.scorerName] || 0) + 1;
+            }
+        });
+
+        let sortedScorers = Object.keys(goalCounts).map(name => ({ name, goals: goalCounts[name] })).sort((a,b) => b.goals - a.goals);
+        listContainer.innerHTML = '';
+        if(sortedScorers.length === 0) { listContainer.innerHTML = '<span style="color:var(--text-muted); font-size:12px;">ጎል ያገባ የለም</span>'; return; }
+        
+        sortedScorers.slice(0, 3).forEach((s, i) => {
+            listContainer.innerHTML += `<span class="badge-item purple">⚽ ${s.name} (${s.goals} ጎል)</span>`;
+        });
+    }
+
+    function updateDropdowns() {
+        const s1 = document.getElementById('disciplineTraineeSelect');
+        const s2 = document.getElementById('evalTraineeSelect');
+        const s3 = document.getElementById('scorerTraineeSelect');
+        s1.innerHTML = '<option value="">-- ሰልጣኝ ይምረጡ --</option>';
+        s2.innerHTML = '<option value="">-- ሰልጣኝ ይምረጡ --</option>';
+        s3.innerHTML = '<option value="">-- የለም / ጎል አልገባም --</option>';
+        trainees.forEach(t => {
+            const opt = `<option value="${t.id}">${t.fullName} (${t.id})</option>`;
+            s1.innerHTML += opt; s2.innerHTML += opt; s3.innerHTML += opt;
+        });
+    }
+
+    // የጨዋታ ውጤት መመዝገብ
+    document.getElementById('matchForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const oppName = document.getElementById('opponentName').value;
+        const our = document.getElementById('ourScore').value;
+        const opp = document.getElementById('opponentScore').value;
+        const scorerId = document.getElementById('scorerTraineeSelect').value;
+        let scorerName = "-";
+        if(scorerId) { scorerName = trainees.find(t => t.id === scorerId).fullName; }
+
+        matchesRef.push({
+            opponent: oppName, ourScore: our, opponentScore: opp, scorerId: scorerId, scorerName: scorerName,
+            date: new Date().toLocaleDateString('am-ET')
+        }).then(() => {
+            alert("⚽ የጨዋታ ውጤት በትክክል ተመዝግቧል!");
+            document.getElementById('matchForm').reset();
+        });
+    });
+
+    function renderMatchTable() {
+        const tbody = document.getElementById('matchTableBody'); tbody.innerHTML = '';
+        const keys = Object.keys(matchRecords);
+        if(keys.length === 0) { tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">የተመዘገበ ጨዋታ የለም</td></tr>`; return; }
+        keys.reverse().slice(0, 5).forEach(key => {
+            const m = matchRecords[key];
+            tbody.innerHTML += `<tr><td>vs ${m.opponent}</td><td><strong>${m.ourScore} - ${m.opponentScore}</strong></td><td style="color:var(--purple); font-size:12px;">${m.scorerName}</td></tr>`;
+        });
+    }
+
+    // የክህሎት ግምገማ መመዝገብ
+    document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const tId = document.getElementById('evalTraineeSelect').value;
+        const trainee = trainees.find(t => t.id === tId);
+        const bCtrl = parseFloat(document.getElementById('ballControl').value);
+        const pass = parseFloat(document.getElementById('passing').value);
+        const spd = parseFloat(document.getElementById('speed').value);
+        const tac = parseFloat(document.getElementById('tactics').value);
+        const avg = ((bCtrl + pass + spd + tac) / 4).toFixed(1);
+
+        database.ref(`trainees/${trainee.firebaseKey}/performance`).set({ ballControl: bCtrl, passing: pass, speed: spd, tactics: tac, average: avg }).then(() => {
+            alert(`🎉 የ ${trainee.fullName} የብቃት ውጤት (${avg}) ተመዝግቧል!`); document.getElementById('evaluationForm').reset();
+        });
+    });
+
+    document.getElementById('disciplineForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const traineeId = document.getElementById('disciplineTraineeSelect').value;
+        const traineeName = trainees.find(t => t.id === traineeId).fullName;
+        disciplineRef.push({ traineeId: traineeId, fullName: traineeName, offense: document.getElementById('offenseType').value, action: document.getElementById('actionTaken').value, date: new Date().toLocaleDateString('am-ET') }).then(() => { alert("❌ ጥፋቱ ተመዝግቧል!"); document.getElementById('disciplineForm').reset(); });
+    });
+
+    function renderDisciplineTable() {
+        const tbody = document.getElementById('disciplineTableBody'); tbody.innerHTML = '';
+        Object.keys(disciplineRecords).forEach(key => {
+            const r = disciplineRecords[key];
+            tbody.innerHTML += `<tr><td><strong>${r.fullName}</strong></td><td><span style="color:var(--danger);">${r.offense}</span></td><td><button onclick="disciplineRef.child('${key}').remove()" class="btn-action btn-danger">X</button></td></tr>`;
+        });
+    }
+
+    function renderTrainees() {
+        const tbody = document.getElementById('traineeTableBody'); tbody.innerHTML = '';
+        if(trainees.length === 0) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">ሰልጣኝ የለም።</td></tr>`; return; }
+
+        trainees.forEach(t => {
+            let statusBadge = `<span class="badge status-none">ያልመጣ</span>`;
+            if(t.status === 'ገብቷል') statusBadge = `<span class="badge status-in">✓  ገብቷል</span>`;
+            if(t.status === 'ወጥቷል') statusBadge = `<span class="badge status-out">⌫ ወጥቷል</span>`;
+
+            const hasOffense = Object.values(disciplineRecords).find(r => r.traineeId === t.id);
+            let offenseWarning = hasOffense ? `<span class="badge-warning-icon" onclick="alert('⚠️ ጥፋት፦ ${hasOffense.offense}')">⚠️ ጥፋት</span>` : "";
+            let medicalWarning = (t.medicalInfo && t.medicalInfo.trim() !== "") ? `<span class="badge-medical-icon" onclick="alert('🚨 የጤና መረጃ፦\\n${t.medicalInfo}')">🏥 ጤና</span>` : "";
+            let perfWarning = t.performance ? `<span class="badge-performance-icon" onclick="alert('📈 የክህሎት ውጤት፦\\n⚽ ኳስ ቁጥጥር፡ ${t.performance.ballControl}\\n🎯 ማቀበል፡ ${t.performance.passing}\\n⚡ ፍጥነት፡ ${t.performance.speed}\\n🧠 ታክቲክ፡ ${t.performance.tactics}\\n🔥 አማካይ ውጤት፡ ${t.performance.average}/10')">📊 ብቃት: ${t.performance.average}</span>` : "";
+
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong style="color:var(--primary);">${t.id}</strong></td>
+                    <td><strong>${t.fullName}</strong> ${offenseWarning} ${medicalWarning} ${perfWarning}<br><small>ስልክ: <a href="tel:${t.phone}" style="color:var(--accent); text-decoration:none;">${t.phone}</a></small></td>
+                    <td>${t.age} ዓመት | ${t.position}</td><td>${statusBadge}</td>
+                    <td style="color:#a7f3d0;">${t.checkInTime}</td><td style="color:#fca5a5;">${t.checkOutTime}</td>
+                    <td>
+                        <div class="action-btns">
+                            <button onclick="startEdit('${t.firebaseKey}', '${t.fullName}', '${t.age}', '${t.position}', '${t.phone}', '${t.medicalInfo || ''}')" class="btn-action btn-warning">Edit</button>
+                            <button onclick="deleteTrainee('${t.firebaseKey}')" class="btn-action btn-danger">Delete</button>
+                            <button onclick="showStoredQR('${t.id}', '${t.fullName}')" class="btn-action" style="background:var(--accent);">QR</button>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+        filterTrainees();
+    }
+
+    traineeForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const fullName = document.getElementById('fullName').value;
+        const age = document.getElementById('age').value;
+        const position = document.getElementById('position').value;
+        const phone = document.getElementById('phone').value;
+        const medicalInfo = document.getElementById('medicalInfo').value;
+        const editKey = document.getElementById('editKey').value;
+
+        if (isEditing) {
+            database.ref('trainees/' + editKey).update({ fullName, age, position, phone, medicalInfo }).then(() => { alert("ተስተካክሏል!"); resetFormState(); });
+        } else {
+            let uniqueId = `FL-${String(trainees.length + 1).padStart(3, '0')}`;
+            traineesRef.push({ id: uniqueId, fullName, age, position, phone, medicalInfo, status: 'ያልመጣ', checkInTime: '-', checkOutTime: '-' });
+            generateQRCode(uniqueId, fullName); traineeForm.reset();
+        }
+    });
+
+    function generateQRCode(id, name) {
+        const qrcodeContainer = document.getElementById('qrcode'); qrcodeContainer.innerHTML = '';
+        new QRCode(qrcodeContainer, { text: id, width: 120, height: 120 });
+        document.getElementById('qr-name').innerText = `${name} (${id})`;
+        document.getElementById('qr-result-box').style.display = 'flex';
+    }
+
+    function filterTrainees() {
+        const input = document.getElementById('searchBar').value.toLowerCase();
+        document.querySelectorAll('#traineeTableBody tr').forEach(row => { row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none"; });
+    }
+
+    function startNewDayReset() {
+        if (confirm("📅 የዛሬውን ሰዓት በሙሉ ማጽዳት ይፈልጋሉ?")) {
+            let updates = {}; trainees.forEach(t => { updates[`${t.firebaseKey}/status`] = 'ያልመጣ'; updates[`${t.firebaseKey}/checkInTime`] = '-'; updates[`${t.firebaseKey}/checkOutTime`] = '-'; });
+            traineesRef.update(updates).then(() => alert("🎉 ሲስተሙ ለዛሬ ጸድቷል!"));
+        }
+    }
+
+    function loadHistoryData() {
+        const dateInput = document.getElementById('historyDateInput').value;
+        const tbody = document.getElementById('historyTableBody'); if (!dateInput) return;
+        database.ref(`attendance_history/${dateInput}`).once('value', (snapshot) => {
+            const data = snapshot.val(); tbody.innerHTML = '';
+            if (!data) { tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); font-size:12px;">ታሪክ የለም</td></tr>`; return; }
+            Object.keys(data).reverse().forEach(key => {
+                const item = data[key];
+                let actBadge = item.action === 'መግቢያ' ? `<span class="badge status-in" style="padding:2px 6px; font-size:11px;">ገብቷል</span>` : `<span class="badge status-out" style="padding:2px 6px; font-size:11px;">ወጥቷል</span>`;
+                tbody.innerHTML += `<tr><td>${item.time}</td><td><strong>${item.fullName}</strong></td><td>${actBadge}</td></tr>`;
+            });
+        });
+    }
+
+    function deleteTrainee(key) { if (confirm(`⚠️ ሰልጣኙ ይጥፋ?`)) database.ref('trainees/' + key).remove(); }
+
+    function startEdit(key, name, age, position, phone, medical) {
+        isEditing = true; document.getElementById('form-title').innerText = "✏️ መረጃ ማስተካከያ";
+        document.getElementById('submit-btn').innerText = "አዘምን (Update)"; document.getElementById('cancel-btn').style.display = "block";
+        document.getElementById('editKey').value = key; document.getElementById('fullName').value = name;
+        document.getElementById('age').value = age; document.getElementById('position').value = position;
+        document.getElementById('phone').value = phone; document.getElementById('medicalInfo').value = medical;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetFormState() {
+        isEditing = false; document.getElementById('form-title').innerText = "📝 አዲስ ሰልጣኝ መመዝገቢያ";
+        document.getElementById('submit-btn').innerText = "በደመና ላይ መዝግብ + QR አውጣ";
+        document.getElementById('cancel-btn').style.display = "none"; traineeForm.reset();
+    }
+
+    function showStoredQR(id, name) { generateQRCode(id, name); window.scrollTo({ top: 150, behavior: 'smooth' }); }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        const currentTime = new Date().getTime();
+        if (decodedText === lastScannedId && (currentTime - lastScannedTime) < 5000) return; 
+        let trainee = trainees.find(t => t.id === decodedText);
+        const now = new Date();
+        const currentTimeString = now.toLocaleTimeString('am-ET', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        const todayFolder = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        if (trainee) {
+            lastScannedId = decodedText; lastScannedTime = currentTime;
+            const alertBox = document.getElementById('scan-alert');
+            let mainUpdates = {};
+            let historyData = { id: trainee.id, fullName: trainee.fullName, position: trainee.position, phone: trainee.phone, time: currentTimeString };
+            
+            if (trainee.status === 'ያልመጣ') {
+                mainUpdates['status'] = 'ገብቷል'; mainUpdates['checkInTime'] = currentTimeString;
+                alertBox.innerText = `👋 ሰላም ${trainee.fullName}! መግቢያ ተመዝግቧል፡ ${currentTimeString}`;
+                alertBox.style.backgroundColor = "#065f46"; playBeep(800, 150); historyData['action'] = 'መግቢያ';
+                database.ref(`attendance_history/${todayFolder}`).push(historyData);
+            } else if (trainee.status === 'ገብቷል') {
+                mainUpdates['status'] = 'ወጥቷል'; mainUpdates['checkOutTime'] = currentTimeString;
+                alertBox.innerText = `🏃 ቻው ${trainee.fullName}! መውጫ ተመዝግቧል፡ ${currentTimeString}`;
+                alertBox.style.backgroundColor = "#991b1b"; playBeep(500, 350); historyData['action'] = 'መውጫ';
+                database.ref(`attendance_history/${todayFolder}`).push(historyData);
+            } else {
+                alertBox.innerText = `🔄 ${trainee.fullName} ዛሬ መግቢያም መውጫም ተጠናቋል!`;
+                alertBox.style.backgroundColor = "#3b82f6"; alertBox.style.display = 'block';
+                setTimeout(() => alertBox.style.display = 'none', 4000); return;
+            }
+            database.ref('trainees/' + trainee.firebaseKey).update(mainUpdates).then(() => { if (todayFolder === document.getElementById('historyDateInput').value) loadHistoryData(); });
+            alertBox.style.display = 'block'; setTimeout(() => alertBox.style.display = 'none', 4000);
+        } else { alert("ያልታወቀ QR ኮድ ነው!"); }
+    }
+
+    function playBeep(freq, duration) {
+        try {
+            let context = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = context.createOscillator(); osc.type = "sine"; osc.frequency.value = freq; osc.connect(context.destination); osc.start();
+            setTimeout(() => osc.stop(), duration);
+        } catch(e) {}
+    }
+
+    function exportToExcel() {
+        if (trainees.length === 0) return alert("መረጃ የለም!");
+        let csvContent = "\uFEFFመለያ ID,ሙሉ ስም,ዕድሜ,የመጫወቻ ቦታ,የወላጅ ስልክ,የዛሬ ሁኔታ,የመግቢያ ሰዓት,የመውጫ ሰዓት\n";
+        trainees.forEach(t => { csvContent += `"${t.id}","${t.fullName}","${t.age}","${t.position}","${t.phone}","${t.status}","${t.checkInTime}","${t.checkOutTime}"\n`; });
+        let link = document.createElement("a"); link.setAttribute("href", URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })));
+        link.setAttribute("download", `የእግር_ኳስ_ክትትል_${new Date().toLocaleDateString('am-ET')}.csv`); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 }, false).render(onScanSuccess, (err) => {});
+</script>
+</body>
+</html>
